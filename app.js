@@ -14,6 +14,8 @@ const els = {
   stardust: $("#stardust-count"),
   day: $("#day-count"),
   seeds: $("#seed-count"),
+  energy: $("#energy-count"),
+  relics: $("#relic-count"),
   rating: $("#ship-rating"),
   cupcake: $("#cupcake-mark"),
   moduleCount: $("#module-count"),
@@ -31,6 +33,8 @@ const els = {
   knowledgeMeter: $("#knowledge-meter"),
   moduleShop: $("#module-shop"),
   missionList: $("#mission-list"),
+  questList: $("#quest-list"),
+  npcList: $("#npc-list"),
   pipLine: $("#pip-line"),
   storyLog: $("#story-log"),
   launchOverlay: $("#launch-overlay"),
@@ -46,6 +50,8 @@ function freshState() {
   return {
     stardust: 64,
     seeds: 7,
+    energy: 5,
+    relics: 0,
     day: 1,
     harmony: 28,
     knowledge: 12,
@@ -53,6 +59,15 @@ function freshState() {
     installed: [],
     crops: [],
     quantumCupcake: false,
+    claimedQuests: [],
+    talkedTo: {},
+    progress: {
+      planted: 0,
+      harvested: 0,
+      rootsHealed: 0,
+      successfulMissions: 0,
+      missionWins: {},
+    },
     currentMission: null,
     launchProgress: 0,
     unlocked: {
@@ -200,7 +215,7 @@ const missions = [
     name: "Decode a Luminae Door",
     layer: "hollow",
     requirement: { sensor: 4, hull: 3 },
-    reward: { stardust: 28, harmony: 4, knowledge: 16, unlock: "hollow" },
+    reward: { stardust: 28, harmony: 4, knowledge: 16, relics: 1, unlock: "hollow" },
     risk: 3,
     success:
       "Astra remembers the door-name. The Deep Hollow opens with a soft blue sigh.",
@@ -212,12 +227,123 @@ const missions = [
     name: "Stabilize a Quantum Rift",
     layer: "core",
     requirement: { quantum: 4, thrust: 3, sensor: 3 },
-    reward: { stardust: 42, harmony: 10, knowledge: 20, unlock: "core" },
+    reward: { stardust: 42, harmony: 10, knowledge: 20, relics: 2, energy: 2, unlock: "core" },
     risk: 5,
     success:
       "The rift settles into a glowing seed. Veya is thrilled, which is not always comforting.",
     fail:
       "The rift briefly turns the ship inside out emotionally. Nothing physical complains.",
+  },
+];
+
+const questCatalog = [
+  {
+    id: "wake-skyship",
+    title: "Wake Beneath the Sky",
+    note: "Turn the crash into a ship people can believe in.",
+    reward: { stardust: 10, knowledge: 2 },
+    goals: () => [
+      { text: "Talk to Pip", done: Boolean(state.talkedTo.pip) },
+      { text: "Install any skyship module", done: state.installed.length > 0 },
+    ],
+  },
+  {
+    id: "first-bloom",
+    title: "First Bloom",
+    note: "Grow proof that the floating island wants to live.",
+    reward: { stardust: 12, seeds: 3, harmony: 5 },
+    goals: () => [
+      { text: "Sow a crop", done: state.progress.planted >= 1 },
+      { text: "Harvest a ripe bloom", done: state.progress.harvested >= 1 },
+    ],
+  },
+  {
+    id: "owners-frosting",
+    title: "Owner's Frosting",
+    note: "Bake the Quantum Cupcake seal into the ship registry.",
+    reward: { relics: 1, energy: 1, knowledge: 4 },
+    goals: () => [
+      { text: "Install the Quantum Cupcake", done: state.quantumCupcake },
+      { text: "Ask Luma to witness the seal", done: Boolean(state.talkedTo.luma) },
+    ],
+  },
+  {
+    id: "root-memory",
+    title: "The Root That Remembers",
+    note: "Help the Bloomroot trust the skyship before descending.",
+    reward: { stardust: 18, harmony: 10, knowledge: 5 },
+    goals: () => [
+      { text: "Heal the Bloomroot once", done: state.progress.rootsHealed >= 1 },
+      { text: "Grow a Root Bridge", done: Boolean(state.progress.missionWins["root-bridge"]) || state.unlocked.rootweb },
+    ],
+  },
+  {
+    id: "luminae-signal",
+    title: "The Luminae Signal",
+    note: "Follow Astra's fragments into the ruins below the gardens.",
+    reward: { stardust: 20, relics: 1, knowledge: 8 },
+    goals: () => [
+      { text: "Install the Luminae Scanner", done: state.installed.includes("luminae-scanner") },
+      { text: "Decode a Luminae Door", done: Boolean(state.progress.missionWins["luminae-door"]) || state.unlocked.hollow },
+    ],
+  },
+];
+
+const npcCatalog = [
+  {
+    id: "pip",
+    name: "Pip",
+    role: "Crash-cartographer",
+    hook: "Keeps the route map folded in a way maps do not enjoy.",
+    line: (talks) =>
+      talks === 0
+        ? "The island is not lost. It is just refusing to stand still. Start with one sturdy module."
+        : "If the ship hums back, hum politely. That is engineering.",
+    firstReward: { knowledge: 1 },
+  },
+  {
+    id: "luma",
+    name: "Luma",
+    role: "Cupcake witness",
+    hook: "Can tell ownership magic from ordinary frosting at fifty paces.",
+    line: () =>
+      state.quantumCupcake
+        ? "That cupcake seal has your sparkle in it. The ship knows its person now."
+        : "Bake the Quantum Cupcake when you can. A world should know who loved it first.",
+    firstReward: { seeds: 2, harmony: 2 },
+  },
+  {
+    id: "brindle",
+    name: "Brindle",
+    role: "Dockside tinkerer",
+    hook: "Trades terrible advice for excellent spare parts.",
+    line: (talks) =>
+      talks === 0
+        ? "A sail gives you courage, a hull gives you forgiveness. Buy both when Stardust allows."
+        : "Shipbuilding is just gardening with more bolts.",
+    firstReward: { stardust: 6 },
+  },
+  {
+    id: "moss",
+    name: "Moss",
+    role: "Bloomroot listener",
+    hook: "Speaks slowly because the roots answer in seasons.",
+    line: () =>
+      state.progress.rootsHealed > 0
+        ? "The roots remember your hands. Keep going and the lower bridges will open."
+        : "Healing is not a side chore here. It is the road.",
+    firstReward: { harmony: 4 },
+  },
+  {
+    id: "astra",
+    name: "Astra",
+    role: "Luminae echo",
+    hook: "A voice from the buried city, faint but getting braver.",
+    line: () =>
+      state.installed.includes("luminae-scanner") || state.unlocked.hollow
+        ? "The scanner hears me clearly. Beneath the gardens, a door is waiting for your name."
+        : "I am mostly static without the Luminae Scanner, but I know there was a city here.",
+    firstReward: { knowledge: 3 },
   },
 ];
 
@@ -353,12 +479,20 @@ function saveGame() {
   const save = {
     stardust: state.stardust,
     seeds: state.seeds,
+    energy: state.energy,
+    relics: state.relics,
     day: state.day,
     harmony: state.harmony,
     knowledge: state.knowledge,
     activeLayer: state.activeLayer,
     installed: [...state.installed],
     quantumCupcake: state.quantumCupcake,
+    claimedQuests: [...state.claimedQuests],
+    talkedTo: { ...state.talkedTo },
+    progress: {
+      ...state.progress,
+      missionWins: { ...state.progress.missionWins },
+    },
     unlocked: { ...state.unlocked },
     crops: clickablePlots.map((plot) => ({
       index: plot.userData.index,
@@ -376,7 +510,22 @@ function saveGame() {
 }
 
 function applySavedState(saved) {
-  const next = { ...freshState(), ...saved, unlocked: { ...freshState().unlocked, ...(saved.unlocked ?? {}) } };
+  const base = freshState();
+  const next = {
+    ...base,
+    ...saved,
+    claimedQuests: [...(saved.claimedQuests ?? [])],
+    talkedTo: { ...base.talkedTo, ...(saved.talkedTo ?? {}) },
+    progress: {
+      ...base.progress,
+      ...(saved.progress ?? {}),
+      missionWins: {
+        ...base.progress.missionWins,
+        ...(saved.progress?.missionWins ?? {}),
+      },
+    },
+    unlocked: { ...base.unlocked, ...(saved.unlocked ?? {}) },
+  };
 
   moduleMeshes.forEach((mesh) => shipGroup.remove(mesh));
   moduleMeshes.clear();
@@ -392,6 +541,7 @@ function applySavedState(saved) {
   });
 
   Object.assign(state, next);
+  state.energy = clamp(state.energy, 0, getMaxEnergy());
   document.body.dataset.ownerMark = state.quantumCupcake ? "quantum-cupcake" : "";
 
   state.installed.forEach((id) => {
@@ -695,7 +845,7 @@ function renderMissions() {
   missions.forEach((mission) => {
     const ready = meetsRequirement(stats, mission.requirement);
     const button = document.createElement("button");
-    button.className = `mission-card ${ready ? "is-ready" : ""}`;
+    button.className = `mission-card ${ready && state.energy > 0 ? "is-ready" : ""}`;
     button.type = "button";
     button.innerHTML = `
       <span class="mission-title">${mission.name}</span>
@@ -708,8 +858,103 @@ function renderMissions() {
 }
 
 function missionText(mission, ready) {
-  if (ready) return `Launch to ${layerLabel(mission.layer)}. Reward: ${mission.reward.stardust ?? 0} Stardust.`;
-  return `Needs ${formatRequirementText(mission.requirement)}.`;
+  if (state.energy <= 0) return "Crew energy is empty. Sleep before launching again.";
+  if (ready) return `Spend 1 energy to launch to ${layerLabel(mission.layer)}. Reward: ${formatReward(mission.reward)}.`;
+  return `Risky launch. Needs ${formatRequirementText(mission.requirement)}.`;
+}
+
+function renderQuests() {
+  els.questList.innerHTML = "";
+
+  questCatalog.forEach((quest) => {
+    const goals = quest.goals();
+    const doneCount = goals.filter((goal) => goal.done).length;
+    const complete = doneCount === goals.length;
+    const claimed = state.claimedQuests.includes(quest.id);
+    const percent = Math.round((doneCount / goals.length) * 100);
+    const card = document.createElement("article");
+    card.className = `quest-card ${complete ? "is-ready" : ""} ${claimed ? "is-claimed" : ""}`;
+    card.innerHTML = `
+      <span class="quest-title">${quest.title}</span>
+      <p>${quest.note}</p>
+      <ul class="quest-goals">
+        ${goals.map((goal) => `<li class="${goal.done ? "is-done" : ""}">${goal.text}</li>`).join("")}
+      </ul>
+      <div class="quest-progress" aria-label="${quest.title} progress">
+        <span style="width: ${percent}%"></span>
+      </div>
+      <div class="quest-footer">
+        <small>${claimed ? "Reward claimed" : `Reward: ${formatReward(quest.reward)}`}</small>
+        <button class="quest-claim" type="button" ${complete && !claimed ? "" : "disabled"}>
+          ${claimed ? "Claimed" : "Claim"}
+        </button>
+      </div>
+    `;
+    card.querySelector(".quest-claim").addEventListener("click", () => claimQuest(quest.id));
+    els.questList.append(card);
+  });
+}
+
+function claimQuest(questId) {
+  const quest = questCatalog.find((item) => item.id === questId);
+  if (!quest || state.claimedQuests.includes(quest.id)) return;
+
+  const goals = quest.goals();
+  if (!goals.every((goal) => goal.done)) {
+    toastish("That quest still has one more little knot in it.");
+    return;
+  }
+
+  state.claimedQuests.push(quest.id);
+  applyReward(quest.reward);
+  addLog(`${quest.title} complete. You claim ${formatReward(quest.reward)}.`);
+  pulseWorld();
+  saveGame();
+  syncHud();
+  renderModuleShop();
+  renderMissions();
+}
+
+function renderNpcs() {
+  els.npcList.innerHTML = "";
+
+  npcCatalog.forEach((npc) => {
+    const talks = state.talkedTo[npc.id] ?? 0;
+    const card = document.createElement("article");
+    card.className = `npc-card ${talks ? "is-met" : ""}`;
+    card.innerHTML = `
+      <span>
+        <span class="npc-name">${npc.name}</span>
+        <small>${npc.role}</small>
+      </span>
+      <button class="npc-talk" type="button">${talks ? "Talk" : "Meet"}</button>
+      <p>${npc.hook}</p>
+    `;
+    card.querySelector(".npc-talk").addEventListener("click", () => talkToNpc(npc.id));
+    els.npcList.append(card);
+  });
+}
+
+function talkToNpc(npcId) {
+  const npc = npcCatalog.find((item) => item.id === npcId);
+  if (!npc) return;
+
+  const talks = state.talkedTo[npc.id] ?? 0;
+  state.talkedTo[npc.id] = talks + 1;
+
+  const line = npc.line(talks);
+  addLog(`${npc.name}: ${line}`);
+  els.pipLine.textContent = line;
+
+  if (talks === 0 && npc.firstReward) {
+    applyReward(npc.firstReward);
+    addLog(`${npc.name} gives you ${formatReward(npc.firstReward)}.`);
+  }
+
+  saveGame();
+  syncHud();
+  renderModuleShop();
+  renderMissions();
 }
 
 function installModule(moduleId) {
@@ -733,6 +978,7 @@ function installModule(moduleId) {
   state.installed.push(module.id);
   if (module.id === "quantum-cupcake") {
     state.quantumCupcake = true;
+    state.energy = Math.min(getMaxEnergy(), state.energy + 1);
     document.body.dataset.ownerMark = "quantum-cupcake";
   }
   addModuleMesh(module);
@@ -870,13 +1116,20 @@ function launchMission(missionId) {
   const mission = missions.find((item) => item.id === missionId);
   if (!mission) return;
   const stats = getShipStats();
+  if (state.energy < 1) {
+    toastish("The crew is out of energy. Sleep, snack, or let the ship stop making that noise.");
+    return;
+  }
 
+  state.energy -= 1;
   state.currentMission = mission;
   state.launchProgress = 0;
   els.launchTitle.textContent = mission.name;
   els.launchBar.style.width = "0%";
   els.launchOverlay.classList.add("is-active");
   els.pipLine.textContent = `Pip is checking every bolt twice. The second check is mostly emotional.`;
+  saveGame();
+  syncHud();
 
   const launchTimer = window.setInterval(() => {
     state.launchProgress += 5 + Math.min(7, stats.thrust);
@@ -906,6 +1159,8 @@ function finishMission(mission) {
 
   if (success) {
     applyReward(mission.reward);
+    state.progress.successfulMissions += 1;
+    state.progress.missionWins[mission.id] = (state.progress.missionWins[mission.id] ?? 0) + 1;
     setLayer(mission.layer);
     addLog(mission.success);
     els.pipLine.textContent = successPipLine(mission.id);
@@ -926,8 +1181,10 @@ function finishMission(mission) {
 function applyReward(reward) {
   state.stardust += reward.stardust ?? 0;
   state.seeds += reward.seeds ?? 0;
+  state.relics += reward.relics ?? 0;
   state.harmony = clamp(state.harmony + (reward.harmony ?? 0), 0, 100);
   state.knowledge = clamp(state.knowledge + (reward.knowledge ?? 0), 0, 100);
+  state.energy = clamp(state.energy + (reward.energy ?? 0), 0, getMaxEnergy());
   if (reward.unlock) state.unlocked[reward.unlock] = true;
 }
 
@@ -944,6 +1201,7 @@ function plantCrop() {
 
   state.stardust -= 3;
   state.seeds -= 1;
+  state.progress.planted += 1;
   const cropName = cropNames[Math.floor(Math.random() * cropNames.length)];
   plot.userData.cropStage = 1;
   plot.userData.cropName = cropName;
@@ -977,6 +1235,7 @@ function harvestCrops() {
   state.stardust += earned;
   state.seeds += Math.max(1, Math.floor(ready.length / 2));
   state.harmony = clamp(state.harmony + ready.length * 2, 0, 100);
+  state.progress.harvested += ready.length;
   addLog(`Harvested ${ready.length} bloom${ready.length > 1 ? "s" : ""} for ${earned} Stardust.`);
   els.pipLine.textContent = "Pip insists this counts as ship maintenance because snacks are structural.";
   saveGame();
@@ -993,6 +1252,7 @@ function healRoots() {
 
   state.stardust -= cost;
   state.harmony = clamp(state.harmony + 10, 0, 100);
+  state.progress.rootsHealed += 1;
   addLog(`The Bloomroot drinks ${cost} Stardust and sends a warm pulse through the island.`);
   els.pipLine.textContent = "The roots approve. They are trying to be subtle about it.";
   pulseWorld();
@@ -1005,6 +1265,7 @@ function nextDay() {
   state.day += 1;
   state.stardust += 5 + getShipStats().garden;
   state.seeds += state.day % 2 === 0 ? 2 : 1;
+  state.energy = Math.min(getMaxEnergy(), state.energy + 2);
   cropSprites.forEach((crop) => {
     crop.userData.stage = Math.min(3, crop.userData.stage + 1);
     farmGroup.remove(crop);
@@ -1076,6 +1337,8 @@ function syncHud() {
   els.stardust.textContent = state.stardust;
   els.day.textContent = state.day;
   els.seeds.textContent = state.seeds;
+  els.energy.textContent = `${state.energy}/${getMaxEnergy()}`;
+  els.relics.textContent = state.relics;
   els.rating.textContent = getShipRating(stats);
   els.cupcake.textContent = state.quantumCupcake ? "Baked" : "Unbaked";
   els.moduleCount.textContent = `${state.installed.length}/${moduleCatalog.length}`;
@@ -1087,6 +1350,8 @@ function syncHud() {
   els.knowledgeLabel.textContent = `${state.knowledge}%`;
   els.harmonyMeter.style.width = `${state.harmony}%`;
   els.knowledgeMeter.style.width = `${state.knowledge}%`;
+  renderQuests();
+  renderNpcs();
 }
 
 function getShipStats() {
@@ -1117,6 +1382,11 @@ function getRiskLabel(stats) {
   return "High";
 }
 
+function getMaxEnergy() {
+  const harmonyBoost = Math.min(3, Math.floor(state.harmony / 30));
+  return 5 + harmonyBoost + (state.quantumCupcake ? 1 : 0);
+}
+
 function meetsRequirement(stats, requirement) {
   return Object.entries(requirement).every(([key, value]) => stats[key] >= value);
 }
@@ -1137,6 +1407,21 @@ function formatStats(stats) {
   return Object.entries(stats)
     .map(([key, value]) => `<span>+${value} ${key}</span>`)
     .join("");
+}
+
+function formatReward(reward) {
+  const labels = {
+    stardust: "Stardust",
+    seeds: "Seeds",
+    harmony: "Harmony",
+    knowledge: "Knowledge",
+    relics: "Relics",
+    energy: "Energy",
+  };
+  return Object.entries(reward)
+    .filter(([key, value]) => labels[key] && value)
+    .map(([key, value]) => `${value} ${labels[key]}`)
+    .join(", ");
 }
 
 function formatRequirement(requirement) {

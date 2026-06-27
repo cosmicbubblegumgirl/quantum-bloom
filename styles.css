@@ -361,7 +361,9 @@ body[data-owner-mark="quantum-cupcake"] #cupcake-mark {
 .action-button,
 .round-button,
 .module-card,
-.mission-card {
+.mission-card,
+.quest-claim,
+.npc-talk {
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 8px;
   color: var(--ink);
@@ -461,13 +463,17 @@ body[data-owner-mark="quantum-cupcake"] #cupcake-mark {
 }
 
 .module-shop,
-.mission-list {
+.mission-list,
+.quest-list,
+.npc-list {
   display: grid;
   gap: 8px;
 }
 
 .module-card,
-.mission-card {
+.mission-card,
+.quest-card,
+.npc-card {
   width: 100%;
   min-height: 82px;
   padding: 10px;
@@ -488,12 +494,150 @@ body[data-owner-mark="quantum-cupcake"] #cupcake-mark {
   overflow: hidden;
 }
 
+.quest-card,
+.npc-card {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(114, 217, 255, 0.09), rgba(255, 119, 170, 0.045)),
+    rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.quest-card.is-ready {
+  border-color: rgba(255, 216, 109, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 0 22px rgba(255, 216, 109, 0.09);
+}
+
+.quest-card.is-claimed {
+  opacity: 0.72;
+}
+
+.quest-title,
+.npc-name {
+  display: block;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 950;
+  line-height: 1.1;
+}
+
+.quest-card p,
+.npc-card p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 760;
+  line-height: 1.34;
+}
+
+.quest-goals {
+  display: grid;
+  gap: 5px;
+  margin: 9px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quest-goals li {
+  position: relative;
+  padding-left: 15px;
+  color: var(--dim);
+  font-size: 0.7rem;
+  font-weight: 850;
+  line-height: 1.25;
+}
+
+.quest-goals li::before {
+  position: absolute;
+  top: 0.42em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  content: "";
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.quest-goals li.is-done {
+  color: #dff8e9;
+}
+
+.quest-goals li.is-done::before {
+  background: var(--grass);
+  box-shadow: 0 0 12px rgba(142, 227, 111, 0.38);
+}
+
+.quest-progress {
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.quest-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--aqua), var(--gold));
+  transition: width 260ms ease;
+}
+
+.quest-footer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.quest-footer small,
+.npc-card small {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 850;
+  line-height: 1.28;
+}
+
+.quest-claim,
+.npc-talk {
+  min-height: 32px;
+  padding: 0 10px;
+  color: #071816;
+  background: linear-gradient(135deg, #baf7cf, #ffd86d);
+  font-size: 0.72rem;
+  font-weight: 950;
+}
+
+.quest-claim:disabled {
+  cursor: default;
+  color: var(--dim);
+  background: rgba(255, 255, 255, 0.07);
+  opacity: 0.66;
+}
+
+.npc-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+.npc-card.is-met {
+  border-color: rgba(114, 217, 255, 0.28);
+}
+
 .module-card:hover,
 .mission-card:hover,
 .tiny-button:hover,
 .action-button:hover,
 .round-button:hover,
-.layer-tab:hover {
+.layer-tab:hover,
+.quest-claim:hover,
+.npc-talk:hover {
   transform: translateY(-1px);
   border-color: rgba(255, 216, 109, 0.46);
   background-color: rgba(255, 255, 255, 0.11);
@@ -504,13 +648,16 @@ body[data-owner-mark="quantum-cupcake"] #cupcake-mark {
 .tiny-button:focus-visible,
 .action-button:focus-visible,
 .round-button:focus-visible,
-.layer-tab:focus-visible {
+.layer-tab:focus-visible,
+.quest-claim:focus-visible,
+.npc-talk:focus-visible {
   outline: 3px solid rgba(114, 217, 255, 0.38);
   outline-offset: 2px;
 }
 
 .module-card[disabled],
-.mission-card[disabled] {
+.mission-card[disabled],
+.quest-claim[disabled] {
   cursor: not-allowed;
   opacity: 0.46;
 }
@@ -741,7 +888,7 @@ body[data-owner-mark="quantum-cupcake"] #cupcake-mark {
   }
 
   .game-shell {
-    min-height: 1120px;
+    min-height: 1580px;
   }
 
   .top-dock,
@@ -789,10 +936,11 @@ body[data-owner-mark="quantum-cupcake"] #cupcake-mark {
   .right-console {
     top: 470px;
     bottom: auto;
+    max-height: 720px;
   }
 
   .bottom-console {
-    top: 842px;
+    top: 1220px;
     bottom: auto;
     grid-template-columns: 1fr;
   }
@@ -807,6 +955,10 @@ body[data-owner-mark="quantum-cupcake"] #cupcake-mark {
 }
 
 @media (max-width: 450px) {
+  .game-shell {
+    min-height: 1740px;
+  }
+
   .layer-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -820,7 +972,7 @@ body[data-owner-mark="quantum-cupcake"] #cupcake-mark {
   }
 
   .bottom-console {
-    top: 910px;
+    top: 1290px;
   }
 }
 

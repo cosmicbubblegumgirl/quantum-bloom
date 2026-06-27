@@ -9,8 +9,9 @@ You crash-land on a floating island, rebuild the ship with Stardust modules, gro
 - Main menu with Start, Continue, Settings, and Credits.
 - Autosave/Continue through localStorage.
 - Stardust-based shipyard with modular ship upgrades.
-- Expedition loop inspired by spaceship-building games: module stats affect launch readiness, mission risk, and rewards.
+- Expedition loop inspired by spaceship-building and RPG prototypes: module stats, energy, risk, relics, and rewards shape each launch.
 - Farming loop with planting, crop growth, harvesting, and Stardust earnings.
+- RPG layer with a quest journal, claimable rewards, NPC conversations, and saved story progress.
 - Layer map for Sky, Rootweb, Hollow, and Quantum Core progression.
 - The **Quantum Cupcake** ownership seal: craft it in the shipyard to visibly mark the ship and save file.
 

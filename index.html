@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quantum Bloom</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <canvas id="bloom-canvas" aria-label="Quantum Bloom 3D world"></canvas>
+
+      <header class="hud hud-top">
+        <div class="brand-lockup">
+          <span class="brand-mark">QB</span>
+          <div>
+            <p class="eyebrow">Sky farm prototype</p>
+            <h1>Quantum Bloom</h1>
+          </div>
+        </div>
+
+        <div class="resource-strip" aria-label="Farm resources">
+          <span><b id="stardust-count">24</b> Stardust</span>
+          <span><b id="day-count">1</b> Day</span>
+          <span><b id="seed-count">6</b> Seeds</span>
+        </div>
+      </header>
+
+      <aside class="hud side-panel" aria-label="Bloom console">
+        <section class="panel-block">
+          <p class="eyebrow">Current layer</p>
+          <div class="layer-tabs" role="tablist" aria-label="World layers">
+            <button class="layer-tab is-active" data-layer="sky" type="button">Sky</button>
+            <button class="layer-tab" data-layer="rootweb" type="button">Rootweb</button>
+            <button class="layer-tab" data-layer="hollow" type="button">Hollow</button>
+            <button class="layer-tab" data-layer="core" type="button">Core</button>
+          </div>
+        </section>
+
+        <section class="panel-block">
+          <p class="eyebrow">Garden workbench</p>
+          <div class="action-grid">
+            <button id="plant-button" class="action-button primary-action" type="button">
+              Sow starseed
+              <small>3 Stardust</small>
+            </button>
+            <button id="harvest-button" class="action-button" type="button">
+              Harvest blooms
+              <small>Gain Stardust</small>
+            </button>
+            <button id="root-button" class="action-button" type="button">
+              Sing to roots
+              <small>+Harmony</small>
+            </button>
+            <button id="build-button" class="action-button" type="button">
+              Build oddment
+              <small>8 Stardust</small>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel-block meter-block" aria-label="World progress">
+          <div class="meter-row">
+            <span>Bloom harmony</span>
+            <strong id="harmony-label">32%</strong>
+          </div>
+          <div class="meter-track"><span id="harmony-meter"></span></div>
+
+          <div class="meter-row">
+            <span>Luminae knowledge</span>
+            <strong id="knowledge-label">8%</strong>
+          </div>
+          <div class="meter-track"><span id="knowledge-meter"></span></div>
+        </section>
+
+        <section class="panel-block">
+          <p class="eyebrow">Whisper log</p>
+          <ol id="story-log" class="story-log" aria-live="polite"></ol>
+        </section>
+      </aside>
+
+      <footer class="hud bottom-bar">
+        <div>
+          <p class="eyebrow">Pip's current hunch</p>
+          <p id="pip-line" class="pip-line">The island likes you. It is pretending to be casual.</p>
+        </div>
+        <button id="next-day-button" class="round-button" type="button" aria-label="Sleep until tomorrow">
+          <span aria-hidden="true">Zz</span>
+        </button>
+      </footer>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

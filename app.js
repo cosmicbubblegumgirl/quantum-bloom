@@ -35,6 +35,10 @@ const els = {
   missionList: $("#mission-list"),
   questList: $("#quest-list"),
   npcList: $("#npc-list"),
+  speakerCard: $("#speaker-card"),
+  speakerAvatar: $("#speaker-avatar"),
+  speakerName: $("#speaker-name"),
+  speakerRole: $("#speaker-role"),
   pipLine: $("#pip-line"),
   storyLog: $("#story-log"),
   launchOverlay: $("#launch-overlay"),
@@ -294,6 +298,11 @@ const npcCatalog = [
     id: "pip",
     name: "Pip",
     role: "Crash-cartographer",
+    initial: "P",
+    accent: 0xffd86d,
+    secondary: 0x72d9ff,
+    position: [-0.7, 0.7, -0.42],
+    scale: 0.92,
     hook: "Keeps the route map folded in a way maps do not enjoy.",
     line: (talks) =>
       talks === 0
@@ -305,6 +314,11 @@ const npcCatalog = [
     id: "luma",
     name: "Luma",
     role: "Cupcake witness",
+    initial: "L",
+    accent: 0xff77aa,
+    secondary: 0xffd86d,
+    position: [-2.18, 0.73, -0.76],
+    scale: 0.94,
     hook: "Can tell ownership magic from ordinary frosting at fifty paces.",
     line: () =>
       state.quantumCupcake
@@ -316,6 +330,11 @@ const npcCatalog = [
     id: "brindle",
     name: "Brindle",
     role: "Dockside tinkerer",
+    initial: "B",
+    accent: 0xc17f51,
+    secondary: 0x8ce8ff,
+    position: [2.95, 0.7, -0.48],
+    scale: 1,
     hook: "Trades terrible advice for excellent spare parts.",
     line: (talks) =>
       talks === 0
@@ -327,6 +346,11 @@ const npcCatalog = [
     id: "moss",
     name: "Moss",
     role: "Bloomroot listener",
+    initial: "M",
+    accent: 0x65c970,
+    secondary: 0xba8354,
+    position: [-3.25, 0.67, 0.36],
+    scale: 1.04,
     hook: "Speaks slowly because the roots answer in seasons.",
     line: () =>
       state.progress.rootsHealed > 0
@@ -338,6 +362,11 @@ const npcCatalog = [
     id: "astra",
     name: "Astra",
     role: "Luminae echo",
+    initial: "A",
+    accent: 0x8ce8ff,
+    secondary: 0xa98cff,
+    position: [2.55, 0.72, -2.0],
+    scale: 0.98,
     hook: "A voice from the buried city, faint but getting braver.",
     line: () =>
       state.installed.includes("luminae-scanner") || state.unlocked.hollow
@@ -374,15 +403,18 @@ const world = new THREE.Group();
 const shipGroup = new THREE.Group();
 const farmGroup = new THREE.Group();
 const sceneryGroup = new THREE.Group();
+const characterGroup = new THREE.Group();
 const particleGroup = new THREE.Group();
 scene.add(world, particleGroup);
-world.add(sceneryGroup, farmGroup, shipGroup);
+world.add(sceneryGroup, farmGroup, characterGroup, shipGroup);
 
 const textures = createTextures();
 const materials = createMaterials(textures);
 const clickablePlots = [];
+const clickableCharacters = [];
 const cropSprites = [];
 const moduleMeshes = new Map();
+const characterActors = [];
 const bobbers = [];
 const rotators = [];
 const stars = [];
@@ -415,6 +447,7 @@ function boot() {
   buildWorld();
   buildShip();
   buildFarm();
+  buildCharacters();
   buildParticles();
   renderModuleShop();
   renderMissions();
@@ -422,6 +455,7 @@ function boot() {
   setLayer("sky", { silent: true });
   addLog("Pip finds the ship blueprint under a lettuce crate. It is only mildly damp.");
   addLog("Stardust is now your only currency. Everything else is either friendship or consequences.");
+  setSpeaker(npcCatalog[0], els.pipLine.textContent);
   syncHud();
   refreshMenu();
   resize();
@@ -711,6 +745,184 @@ function addLuminaeGate() {
   sceneryGroup.add(gate);
 }
 
+function buildCharacters() {
+  npcCatalog.forEach((npc) => {
+    const actor = makeCharacterActor(npc);
+    actor.group.position.set(...npc.position);
+    actor.group.scale.setScalar(npc.scale);
+    actor.group.userData.baseScale = npc.scale;
+    actor.group.rotation.y = npc.id === "astra" ? -0.25 : 0.28 + seeded(npc.name.length) * 0.8;
+
+    clickableCharacters.push(actor.group);
+    characterActors.push({ ...actor, baseY: actor.group.position.y, seed: seeded(npc.name.length + 12) * 10 });
+    characterGroup.add(actor.group);
+  });
+}
+
+function makeCharacterActor(npc) {
+  const group = new THREE.Group();
+  group.userData = { npcId: npc.id, baseScale: npc.scale };
+
+  const isEcho = npc.id === "astra";
+  const accent = makeCharacterMaterial(npc.accent, isEcho ? 0.5 : 0.16, isEcho);
+  const secondary = makeCharacterMaterial(npc.secondary, isEcho ? 0.38 : 0.1, isEcho);
+  const skin = makeCharacterMaterial(0xffd6aa, 0.04);
+  const dark = makeCharacterMaterial(0x17242b, 0.02);
+
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.34, 20),
+    new THREE.MeshBasicMaterial({ color: 0x071014, transparent: true, opacity: 0.24 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.02;
+  group.add(shadow);
+
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.42, 5, 9), accent);
+  body.position.y = 0.45;
+  body.castShadow = true;
+  group.add(body);
+
+  const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.19, 0), npc.id === "astra" ? secondary : skin);
+  head.position.y = 0.84;
+  head.castShadow = true;
+  group.add(head);
+
+  const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.13), secondary);
+  scarf.position.set(0.02, 0.65, 0.08);
+  scarf.rotation.y = -0.14;
+  scarf.castShadow = true;
+  group.add(scarf);
+
+  addCharacterEyes(group, dark);
+  addCharacterMotif(group, npc, accent, secondary, dark);
+
+  const nameplate = makeNameplate(npc.name, npc.accent);
+  nameplate.position.y = 1.28;
+  group.add(nameplate);
+
+  group.traverse((piece) => {
+    piece.userData.npcId = npc.id;
+    if (piece.isMesh) {
+      piece.castShadow = !piece.userData.nameplate && piece !== shadow;
+      piece.receiveShadow = !piece.userData.nameplate;
+    }
+  });
+
+  return { group, nameplate };
+}
+
+function addCharacterEyes(group, material) {
+  const eyeGeo = new THREE.SphereGeometry(0.025, 8, 6);
+  const left = new THREE.Mesh(eyeGeo, material);
+  const right = new THREE.Mesh(eyeGeo, material);
+  left.position.set(-0.065, 0.87, 0.16);
+  right.position.set(0.065, 0.87, 0.16);
+  group.add(left, right);
+}
+
+function addCharacterMotif(group, npc, accent, secondary, dark) {
+  if (npc.id === "pip") {
+    const map = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.15, 0.025), materials.sail);
+    map.position.set(-0.25, 0.54, 0.08);
+    map.rotation.set(0.05, -0.35, 0.22);
+    group.add(map);
+  }
+
+  if (npc.id === "luma") {
+    const frostingHat = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), materials.frosting);
+    frostingHat.position.y = 1.01;
+    frostingHat.scale.set(1, 0.58, 1);
+    group.add(frostingHat);
+
+    const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.035, 16), materials.cupcakeCase);
+    tray.position.set(0.28, 0.5, 0.1);
+    tray.rotation.z = Math.PI / 2;
+    group.add(tray);
+  }
+
+  if (npc.id === "brindle") {
+    const goggles = new THREE.Group();
+    [-0.06, 0.06].forEach((x) => {
+      const lens = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 12), secondary);
+      lens.position.set(x, 0.89, 0.16);
+      lens.rotation.y = Math.PI / 2;
+      goggles.add(lens);
+    });
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.03), dark);
+    strap.position.set(0, 0.89, 0.13);
+    goggles.add(strap);
+    group.add(goggles);
+  }
+
+  if (npc.id === "moss") {
+    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.88, 7), materials.root);
+    staff.position.set(0.3, 0.48, 0.02);
+    staff.rotation.z = -0.12;
+    group.add(staff);
+
+    const sprout = new THREE.Mesh(new THREE.DodecahedronGeometry(0.08, 0), materials.leaf);
+    sprout.position.set(0.33, 0.96, 0.02);
+    group.add(sprout);
+  }
+
+  if (npc.id === "astra") {
+    const aura = new THREE.Mesh(
+      new THREE.TorusGeometry(0.28, 0.018, 8, 32),
+      new THREE.MeshBasicMaterial({ color: npc.secondary, transparent: true, opacity: 0.55 }),
+    );
+    aura.position.y = 0.58;
+    aura.rotation.x = Math.PI / 2;
+    group.add(aura);
+    rotators.push(aura);
+
+    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), accent);
+    shard.position.set(0, 1.08, 0);
+    group.add(shard);
+    rotators.push(shard);
+  }
+}
+
+function makeCharacterMaterial(color, glow = 0.12, transparent = false) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    emissive: color,
+    emissiveIntensity: glow,
+    roughness: 0.68,
+    flatShading: true,
+    transparent,
+    opacity: transparent ? 0.72 : 1,
+  });
+}
+
+function makeNameplate(name, color) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 192;
+  canvas.height = 48;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "rgba(7, 16, 20, 0.78)";
+  ctx.fillRect(6, 7, 180, 34);
+  ctx.strokeStyle = hexToCss(color);
+  ctx.lineWidth = 3;
+  ctx.strokeRect(6, 7, 180, 34);
+  ctx.fillStyle = "#f7fbef";
+  ctx.font = "900 20px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(name, 96, 25);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  const label = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.96, 0.24),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
+  );
+  label.userData.nameplate = true;
+  return label;
+}
+
 function buildFarm() {
   const positions = [
     [-1.75, 0.62, 1.55],
@@ -920,15 +1132,20 @@ function renderNpcs() {
 
   npcCatalog.forEach((npc) => {
     const talks = state.talkedTo[npc.id] ?? 0;
+    const bond = getBondPercent(talks);
     const card = document.createElement("article");
     card.className = `npc-card ${talks ? "is-met" : ""}`;
     card.innerHTML = `
-      <span>
+      <span class="npc-avatar" style="--avatar: ${hexToCss(npc.accent)}">${npc.initial}</span>
+      <span class="npc-info">
         <span class="npc-name">${npc.name}</span>
-        <small>${npc.role}</small>
+        <small>${npc.role} / ${getBondLabel(talks)}</small>
       </span>
       <button class="npc-talk" type="button">${talks ? "Talk" : "Meet"}</button>
       <p>${npc.hook}</p>
+      <span class="npc-bond" aria-label="${npc.name} bond">
+        <span style="width: ${bond}%"></span>
+      </span>
     `;
     card.querySelector(".npc-talk").addEventListener("click", () => talkToNpc(npc.id));
     els.npcList.append(card);
@@ -944,7 +1161,8 @@ function talkToNpc(npcId) {
 
   const line = npc.line(talks);
   addLog(`${npc.name}: ${line}`);
-  els.pipLine.textContent = line;
+  setSpeaker(npc, line);
+  focusCharacter(npc.id);
 
   if (talks === 0 && npc.firstReward) {
     applyReward(npc.firstReward);
@@ -1354,6 +1572,63 @@ function syncHud() {
   renderNpcs();
 }
 
+function setSpeaker(npc, line) {
+  els.speakerAvatar.textContent = npc.initial;
+  els.speakerAvatar.style.setProperty("--avatar", hexToCss(npc.accent));
+  els.speakerName.textContent = npc.name;
+  els.speakerRole.textContent = npc.role;
+  els.pipLine.textContent = line;
+  els.speakerCard.classList.add("is-speaking");
+  window.setTimeout(() => els.speakerCard.classList.remove("is-speaking"), 380);
+}
+
+function focusCharacter(npcId) {
+  const group = getCharacterGroup(npcId);
+  if (!group) return;
+  const baseScale = group.userData.baseScale ?? 1;
+  group.scale.setScalar(baseScale * 1.18);
+  window.setTimeout(() => {
+    if (hoverTarget === group) return;
+    group.scale.setScalar(baseScale);
+  }, 180);
+}
+
+function setHoverTarget(next) {
+  if (hoverTarget && hoverTarget !== next) {
+    const baseScale = hoverTarget.userData.baseScale ?? 1;
+    hoverTarget.scale.setScalar(baseScale);
+  }
+  if (next && hoverTarget !== next) {
+    const baseScale = next.userData.baseScale ?? 1;
+    next.scale.setScalar(baseScale * 1.08);
+  }
+  hoverTarget = next;
+}
+
+function findNpcId(object) {
+  let current = object;
+  while (current) {
+    if (current.userData?.npcId) return current.userData.npcId;
+    current = current.parent;
+  }
+  return null;
+}
+
+function getCharacterGroup(npcId) {
+  return characterActors.find((actor) => actor.group.userData.npcId === npcId)?.group ?? null;
+}
+
+function getBondPercent(talks) {
+  return clamp(18 + talks * 28, 18, 100);
+}
+
+function getBondLabel(talks) {
+  if (talks >= 4) return "Bonded";
+  if (talks >= 2) return "Trusted";
+  if (talks >= 1) return "Known";
+  return "Stranger";
+}
+
 function getShipStats() {
   const stats = { thrust: 1, hull: 1, garden: 1, sensor: 0, quantum: 0 };
   state.installed.forEach((id) => {
@@ -1422,6 +1697,10 @@ function formatReward(reward) {
     .filter(([key, value]) => labels[key] && value)
     .map(([key, value]) => `${value} ${labels[key]}`)
     .join(", ");
+}
+
+function hexToCss(color) {
+  return `#${color.toString(16).padStart(6, "0")}`;
 }
 
 function formatRequirement(requirement) {
@@ -1494,6 +1773,13 @@ function handleCanvasClick(event) {
   if (dragging?.moved > 6) return;
   setPointer(event);
   raycaster.setFromCamera(pointer, camera);
+  const characterHit = raycaster.intersectObjects(clickableCharacters, true)[0];
+  const npcId = characterHit ? findNpcId(characterHit.object) : null;
+  if (npcId) {
+    talkToNpc(npcId);
+    return;
+  }
+
   const hit = raycaster.intersectObjects(clickablePlots, false)[0];
   if (!hit) return;
 
@@ -1517,11 +1803,12 @@ function handlePointerMove(event) {
 
   setPointer(event);
   raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(clickablePlots, false)[0];
-  const next = hit?.object ?? null;
-  if (hoverTarget && hoverTarget !== next) hoverTarget.scale.set(1, 1, 1);
-  if (next && hoverTarget !== next) next.scale.set(1.06, 1.12, 1.06);
-  hoverTarget = next;
+  const characterHit = raycaster.intersectObjects(clickableCharacters, true)[0];
+  const npcId = characterHit ? findNpcId(characterHit.object) : null;
+  const characterTarget = npcId ? getCharacterGroup(npcId) : null;
+  const plotHit = characterTarget ? null : raycaster.intersectObjects(clickablePlots, false)[0];
+  const next = characterTarget ?? plotHit?.object ?? null;
+  setHoverTarget(next);
   els.canvas.style.cursor = hoverTarget ? "pointer" : "grab";
 }
 
@@ -1547,6 +1834,12 @@ function renderScene() {
   cropSprites.forEach((crop, index) => {
     crop.position.y += Math.sin(t * 1.6 + index) * 0.0008;
     crop.rotation.z = Math.sin(t * 1.7 + index) * 0.05;
+  });
+
+  characterActors.forEach((actor, index) => {
+    actor.group.position.y = actor.baseY + Math.sin(t * 1.4 + actor.seed) * 0.025;
+    actor.group.rotation.z = Math.sin(t * 1.7 + index) * 0.018;
+    actor.nameplate.lookAt(camera.position);
   });
 
   stars.forEach((star, index) => {

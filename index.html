@@ -7,29 +7,46 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body>
+  <body data-layer="sky">
     <main class="game-shell">
-      <canvas id="bloom-canvas" aria-label="Quantum Bloom 3D world"></canvas>
+      <section id="main-menu" class="main-menu" aria-label="Quantum Bloom main menu">
+        <div class="menu-card">
+          <span class="brand-mark menu-mark">QB</span>
+          <p class="eyebrow">Quantum Bloom</p>
+          <h2>Grow the world. Restore the roots. Discover what sleeps below.</h2>
+          <div class="menu-actions">
+            <button id="start-game-button" type="button">Start Game</button>
+            <button id="continue-button" type="button">Continue</button>
+            <button id="settings-button" type="button">Settings</button>
+            <button id="credits-button" type="button">Credits</button>
+          </div>
+          <p id="menu-note" class="menu-note">Build a living skyship, bake the Quantum Cupcake seal, and open the way to the Luminae.</p>
+        </div>
+      </section>
 
-      <header class="hud hud-top">
+      <canvas id="bloom-canvas" aria-label="Quantum Bloom interactive 3D shipyard"></canvas>
+
+      <header class="hud top-dock">
         <div class="brand-lockup">
           <span class="brand-mark">QB</span>
           <div>
-            <p class="eyebrow">Sky farm prototype</p>
+            <p class="eyebrow">Playable skyship builder</p>
             <h1>Quantum Bloom</h1>
           </div>
         </div>
 
-        <div class="resource-strip" aria-label="Farm resources">
-          <span><b id="stardust-count">24</b> Stardust</span>
+        <div class="resource-strip" aria-label="Current resources">
+          <span><b id="stardust-count">64</b> Stardust</span>
           <span><b id="day-count">1</b> Day</span>
-          <span><b id="seed-count">6</b> Seeds</span>
+          <span><b id="seed-count">7</b> Seeds</span>
+          <span><b id="ship-rating">C</b> Ship</span>
+          <span><b id="cupcake-mark">Unbaked</b> Cupcake</span>
         </div>
       </header>
 
-      <aside class="hud side-panel" aria-label="Bloom console">
-        <section class="panel-block">
-          <p class="eyebrow">Current layer</p>
+      <aside class="hud left-console" aria-label="World console">
+        <section class="panel-block compact">
+          <p class="eyebrow">Layer map</p>
           <div class="layer-tabs" role="tablist" aria-label="World layers">
             <button class="layer-tab is-active" data-layer="sky" type="button">Sky</button>
             <button class="layer-tab" data-layer="rootweb" type="button">Rootweb</button>
@@ -39,56 +56,84 @@
         </section>
 
         <section class="panel-block">
-          <p class="eyebrow">Garden workbench</p>
-          <div class="action-grid">
-            <button id="plant-button" class="action-button primary-action" type="button">
-              Sow starseed
-              <small>3 Stardust</small>
-            </button>
-            <button id="harvest-button" class="action-button" type="button">
-              Harvest blooms
-              <small>Gain Stardust</small>
-            </button>
-            <button id="root-button" class="action-button" type="button">
-              Sing to roots
-              <small>+Harmony</small>
-            </button>
-            <button id="build-button" class="action-button" type="button">
-              Build oddment
-              <small>8 Stardust</small>
-            </button>
+          <div class="panel-heading">
+            <p class="eyebrow">Ship systems</p>
+            <strong id="module-count">0/7</strong>
+          </div>
+          <div class="stat-grid">
+            <div><span>Thrust</span><b id="stat-thrust">1</b></div>
+            <div><span>Hull</span><b id="stat-hull">1</b></div>
+            <div><span>Garden</span><b id="stat-garden">1</b></div>
+            <div><span>Sensor</span><b id="stat-sensor">0</b></div>
+            <div><span>Quantum</span><b id="stat-quantum">0</b></div>
+            <div><span>Risk</span><b id="risk-label">Low</b></div>
           </div>
         </section>
 
         <section class="panel-block meter-block" aria-label="World progress">
           <div class="meter-row">
             <span>Bloom harmony</span>
-            <strong id="harmony-label">32%</strong>
+            <strong id="harmony-label">28%</strong>
           </div>
           <div class="meter-track"><span id="harmony-meter"></span></div>
 
           <div class="meter-row">
             <span>Luminae knowledge</span>
-            <strong id="knowledge-label">8%</strong>
+            <strong id="knowledge-label">12%</strong>
           </div>
-          <div class="meter-track"><span id="knowledge-meter"></span></div>
-        </section>
-
-        <section class="panel-block">
-          <p class="eyebrow">Whisper log</p>
-          <ol id="story-log" class="story-log" aria-live="polite"></ol>
+          <div class="meter-track knowledge"><span id="knowledge-meter"></span></div>
         </section>
       </aside>
 
-      <footer class="hud bottom-bar">
-        <div>
-          <p class="eyebrow">Pip's current hunch</p>
-          <p id="pip-line" class="pip-line">The island likes you. It is pretending to be casual.</p>
+      <aside class="hud right-console" aria-label="Shipyard console">
+        <section class="panel-block">
+          <div class="panel-heading">
+            <p class="eyebrow">Stardust shipyard</p>
+            <button id="reroute-button" class="tiny-button" type="button">Reroute power</button>
+          </div>
+          <div id="module-shop" class="module-shop" aria-label="Ship module shop"></div>
+        </section>
+
+        <section class="panel-block">
+          <p class="eyebrow">Expeditions</p>
+          <div id="mission-list" class="mission-list" aria-label="Available expeditions"></div>
+        </section>
+      </aside>
+
+      <footer class="hud bottom-console">
+        <div class="story-area">
+          <p class="eyebrow">Pip and the Bloomroot</p>
+          <p id="pip-line" class="pip-line">Pip says the crash ship can become a skyship if you stop calling the wings "leafy hazards."</p>
         </div>
-        <button id="next-day-button" class="round-button" type="button" aria-label="Sleep until tomorrow">
-          <span aria-hidden="true">Zz</span>
-        </button>
+
+        <div class="quick-actions" aria-label="Farm actions">
+          <button id="plant-button" class="action-button primary-action" type="button">
+            Sow
+            <small>3 Stardust</small>
+          </button>
+          <button id="harvest-button" class="action-button" type="button">
+            Harvest
+            <small>Blooms</small>
+          </button>
+          <button id="heal-button" class="action-button" type="button">
+            Heal
+            <small>Roots</small>
+          </button>
+          <button id="next-day-button" class="round-button" type="button" aria-label="Sleep until tomorrow">
+            Zz
+          </button>
+        </div>
+
+        <ol id="story-log" class="story-log" aria-live="polite"></ol>
       </footer>
+
+      <div id="launch-overlay" class="launch-overlay" aria-hidden="true">
+        <div class="launch-card">
+          <p class="eyebrow">Launch sequence</p>
+          <strong id="launch-title">Sky Reef Survey</strong>
+          <div class="launch-bar"><span id="launch-bar"></span></div>
+        </div>
+      </div>
     </main>
 
     <script type="module" src="./app.js"></script>

@@ -1,9 +1,17 @@
 # Quantum Bloom
 
-A small browser prototype for a cosy 3D farming adventure across floating islands, the Bloomroot, Luminae ruins, and the Quantum Core.
+A browser-playable 3D cosy skyship farming prototype.
 
-The art direction uses original pixel-farm textures and sprites inside an orthographic 3D diorama. It aims for a polished cosy farming-game feel without using or copying another game's assets.
+You crash-land on a floating island, rebuild the ship with Stardust modules, grow magical crops, heal the Bloomroot, and push toward the Rootweb, Deep Hollow, Luminae ruins, and Quantum Core.
 
-The spendable currency is **Stardust**. Harmony and knowledge are progress meters, not currencies.
+## Current Slice
 
-Open `index.html` directly or serve the folder locally for the cleanest module-loading behavior.
+- Main menu with Start, Continue, Settings, and Credits.
+- Autosave/Continue through localStorage.
+- Stardust-based shipyard with modular ship upgrades.
+- Expedition loop inspired by spaceship-building games: module stats affect launch readiness, mission risk, and rewards.
+- Farming loop with planting, crop growth, harvesting, and Stardust earnings.
+- Layer map for Sky, Rootweb, Hollow, and Quantum Core progression.
+- The **Quantum Cupcake** ownership seal: craft it in the shipyard to visibly mark the ship and save file.
+
+The code is plain HTML/CSS/JavaScript with Three.js, kept intentionally readable and easy to tweak.

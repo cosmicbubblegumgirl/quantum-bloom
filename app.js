@@ -1728,7 +1728,7 @@ function bindEvents() {
   els.startGame.addEventListener("click", startNewGame);
   els.continueGame.addEventListener("click", continueGame);
   els.settings.addEventListener("click", () => {
-    els.menuNote.textContent = "Settings placeholder: graphics stay cosy, shadows stay gentle, Pip stays dramatic.";
+    els.menuNote.textContent = "Settings are tuned for the current prototype: cosy lighting, gentle shadows, and lively companion dialogue.";
   });
   els.credits.addEventListener("click", () => {
     els.menuNote.textContent = "Made for cosmicbubblegumgirl. Ownership mark: the Quantum Cupcake.";
